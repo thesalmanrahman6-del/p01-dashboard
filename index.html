@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#111827">
-  <title>P01 Pipeline</title>
+  <title>SR1 Media Video Tracker</title>
   <style>
     :root {
       --bg: #f3f4f6;
@@ -199,6 +199,19 @@
     }
     .toast.show { display: block; }
     .toast.err { background: #7f1d1d; }
+    .page-tabs { padding-bottom: 4px; }
+    .page-label {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .04em;
+      background: #e5e7eb;
+      color: #111827;
+      border-radius: 6px;
+      padding: 2px 6px;
+      margin-right: 6px;
+      vertical-align: 1px;
+    }
     @media (min-width: 640px) {
       header h1 { font-size: 22px; }
     }
@@ -206,10 +219,11 @@
 </head>
 <body>
   <header>
-    <h1>P01 Video Pipeline</h1>
-    <p>GO চাপলে পরের ধাপে যাবে। PUBLISHED মানে প্রকাশ হয়েছে। HOLD মানে আটকে রাখুন।</p>
+    <h1>SR1 Media Video Tracker</h1>
+    <p>P01, P02 এবং পরের পেজগুলো এক জায়গায়। GO চাপলে পরের ধাপে যাবে। PUBLISHED মানে প্রকাশ হয়েছে। HOLD মানে আটকে রাখুন।</p>
   </header>
   <div class="tabs-wrap">
+    <div class="tabs page-tabs" id="page-tabs"></div>
     <div class="tabs" id="tabs"></div>
   </div>
   <main>
@@ -265,6 +279,7 @@
       status.textContent = 'অনুমতি নেই। Tracker Sheet-এর Dashboard ট্যাবের গোপন লিংক থেকে একবার খুলুন।';
       document.getElementById('list').innerHTML = '';
       document.getElementById('tabs').innerHTML = '';
+      document.getElementById('page-tabs').innerHTML = '';
     }
     function api(params) {
       var qs = Object.keys(params).map(function (k) {
@@ -283,6 +298,7 @@
     }
     var rows = [];
     var filter = 'ALL';
+    var pageFilter = 'ALL';
     var busy = false;
 
     function esc(s) {
@@ -298,14 +314,61 @@
       el.className = 'toast show' + (isErr ? ' err' : '');
       setTimeout(function () { el.className = 'toast'; }, 2800);
     }
+    function pageOf(row) {
+      return row && row.page ? String(row.page).replace(/^\s+|\s+$/g, '') : '';
+    }
+    function pagesInRows() {
+      var seen = {};
+      var list = [];
+      for (var i = 0; i < rows.length; i++) {
+        var p = pageOf(rows[i]);
+        if (p && !seen[p]) {
+          seen[p] = true;
+          list.push(p);
+        }
+      }
+      list.sort();
+      return list;
+    }
+    function rowMatchesPage(row) {
+      return pageFilter === 'ALL' || pageOf(row) === pageFilter;
+    }
+    function rowMatchesStage(row) {
+      return filter === 'ALL' || (row.stage || '') === filter;
+    }
     function counts() {
-      var c = { ALL: rows.length };
+      var c = { ALL: 0 };
       for (var i = 0; i < STAGES.length; i++) c[STAGES[i]] = 0;
       for (var j = 0; j < rows.length; j++) {
+        if (!rowMatchesPage(rows[j])) continue;
+        c.ALL++;
         var s = rows[j].stage || '';
         c[s] = (c[s] || 0) + 1;
       }
       return c;
+    }
+    function pageCounts() {
+      var c = { ALL: 0 };
+      for (var j = 0; j < rows.length; j++) {
+        if (!rowMatchesStage(rows[j])) continue;
+        c.ALL++;
+        var p = pageOf(rows[j]);
+        if (p) c[p] = (c[p] || 0) + 1;
+      }
+      return c;
+    }
+    function renderPageTabs() {
+      var pages = pagesInRows();
+      var c = pageCounts();
+      var html = '<button class="tab' + (pageFilter === 'ALL' ? ' active' : '') +
+        '" data-page="ALL">সব পেজ <span class="count">' + c.ALL + '</span></button>';
+      for (var i = 0; i < pages.length; i++) {
+        var p = pages[i];
+        html += '<button class="tab' + (pageFilter === p ? ' active' : '') +
+          '" data-page="' + esc(p) + '">' + esc(p) +
+          ' <span class="count">' + (c[p] || 0) + '</span></button>';
+      }
+      document.getElementById('page-tabs').innerHTML = html;
     }
     function renderTabs() {
       var c = counts();
@@ -330,6 +393,7 @@
     function cardHtml(row, index) {
       var badge = STAGE_SHORT[row.stage] || row.stage || '—';
       var bg = STAGE_COLOR[row.stage] || '#F3F4F6';
+      var pageLabel = pageOf(row) ? '<span class="page-label">' + esc(pageOf(row)) + '</span>' : '';
       var idBits = [];
       if (row.videoId) idBits.push(row.videoId);
       if (row.oldName) idBits.push(row.oldName);
@@ -344,7 +408,7 @@
       }
       return '<article class="card' + archived + '">' +
         '<div class="card-top">' +
-          '<div class="id-line">' + esc(idBits.join(' · ')) + '</div>' +
+          '<div class="id-line">' + pageLabel + esc(idBits.join(' · ')) + '</div>' +
           '<span class="badge" style="background:' + bg + '">' + esc(badge) + '</span>' +
         '</div>' +
         '<div class="title">' + esc(row.title || '—') + '</div>' +
@@ -364,19 +428,24 @@
       '</article>';
     }
     function visibleRows() {
-      if (filter === 'ALL') return rows.map(function (r, i) { return { row: r, index: i }; });
       var out = [];
       for (var i = 0; i < rows.length; i++) {
-        if (rows[i].stage === filter) out.push({ row: rows[i], index: i });
+        if (!rowMatchesPage(rows[i])) continue;
+        if (!rowMatchesStage(rows[i])) continue;
+        out.push({ row: rows[i], index: i });
       }
       return out;
     }
     function render() {
+      renderPageTabs();
       renderTabs();
       var vis = visibleRows();
       var status = document.getElementById('status');
       status.className = 'status-bar';
-      status.textContent = vis.length + ' টি ভিডিও' + (filter === 'ALL' ? '' : ' · ' + (STAGE_SHORT[filter] || filter));
+      var label = vis.length + ' টি ভিডিও';
+      if (pageFilter !== 'ALL') label += ' · ' + pageFilter;
+      if (filter !== 'ALL') label += ' · ' + (STAGE_SHORT[filter] || filter);
+      status.textContent = label;
       var list = document.getElementById('list');
       if (!vis.length) {
         list.innerHTML = '<div class="empty">এই ধাপে কোনো ভিডিও নেই।</div>';
@@ -423,6 +492,12 @@
           showToast('হয়নি: ' + (err && err.message ? err.message : err), true);
         });
     }
+    document.getElementById('page-tabs').addEventListener('click', function (e) {
+      var btn = e.target.closest('.tab');
+      if (!btn) return;
+      pageFilter = btn.getAttribute('data-page') || 'ALL';
+      render();
+    });
     document.getElementById('tabs').addEventListener('click', function (e) {
       var btn = e.target.closest('.tab');
       if (!btn) return;
