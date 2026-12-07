@@ -234,11 +234,12 @@
   <div class="toast" id="toast"></div>
   <script>
     var STAGES = [
-      'Feed', 'Script', 'Image Gen', 'Image Done', 'Video Gen', 'Video Done',
+      'Video Feed', 'Feed Done', 'Script', 'Image Gen', 'Image Done', 'Video Gen', 'Video Done',
       'Editor', 'Review (awaiting founder)', 'Approved', 'Published', 'Archived'
     ];
     var STAGE_COLOR = {
-      'Feed': '#F3F4F6',
+      'Video Feed': '#FCE7F3',
+      'Feed Done': '#F5D0FE',
       'Script': '#E0E7FF',
       'Image Gen': '#DBEAFE',
       'Image Done': '#CFFAFE',
@@ -251,6 +252,7 @@
       'Archived': '#E5E7EB'
     };
     var STAGE_SHORT = {
+      'Video Feed': 'Feed',
       'Review (awaiting founder)': 'Review'
     };
     var ACTION_BN = { GO: 'GO', PUBLISHED: 'PUBLISHED', HOLD: 'HOLD' };
