@@ -176,6 +176,7 @@
     .action-btn.go { background: var(--go-bg); color: #065f46; border-color: #6ee7b7; }
     .action-btn.pub { background: var(--pub-bg); color: #064e3b; border-color: #6ee7b7; }
     .action-btn.hold { background: var(--hold-bg); color: #7f1d1d; border-color: #fca5a5; }
+    .action-btn.del { background: #b91c1c; color: #fff; border-color: #7f1d1d; }
     .action-btn.current { outline: 2px solid #111827; outline-offset: 1px; }
     .empty {
       text-align: center;
@@ -424,6 +425,10 @@
           act('GO', 'go', 'GO') +
           act('PUBLISHED', 'pub', 'PUBLISHED') +
           act('HOLD', 'hold', 'HOLD') +
+          (row.stage === 'Archived'
+            ? '<button class="action-btn del" data-i="' + index +
+              '" data-delete="1"' + (busy ? ' disabled' : '') + '>Delete</button>'
+            : '') +
         '</div>' +
       '</article>';
     }
@@ -492,6 +497,34 @@
           showToast('হয়নি: ' + (err && err.message ? err.message : err), true);
         });
     }
+    function onDelete(index) {
+      if (busy) return;
+      var row = rows[index];
+      if (!row || !row.oldName) {
+        showToast('এই সারির Old name খালি, মুছে ফেলা যাবে না।', true);
+        return;
+      }
+      if (row.stage !== 'Archived') {
+        showToast('শুধু Archived ভিডিও মুছে ফেলা যায়।', true);
+        return;
+      }
+      var msg = '"' + row.oldName + '" স্থায়ীভাবে মুছে ফেলবেন? (Deleted ট্যাবে একটা কপি থাকবে)';
+      if (!window.confirm(msg)) return;
+      busy = true;
+      render();
+      api({ api: 'delete', key: ACCESS_KEY, oldName: row.oldName })
+        .then(function () {
+          busy = false;
+          showToast(row.oldName + ' মুছে ফেলা হয়েছে');
+          loadRows();
+        })
+        .catch(function (err) {
+          busy = false;
+          if (err && err.denied) { noKey(); return; }
+          render();
+          showToast('হয়নি: ' + (err && err.message ? err.message : err), true);
+        });
+    }
     document.getElementById('page-tabs').addEventListener('click', function (e) {
       var btn = e.target.closest('.tab');
       if (!btn) return;
@@ -507,6 +540,10 @@
     document.getElementById('list').addEventListener('click', function (e) {
       var btn = e.target.closest('.action-btn');
       if (!btn || btn.disabled) return;
+      if (btn.getAttribute('data-delete') === '1') {
+        onDelete(Number(btn.getAttribute('data-i')));
+        return;
+      }
       onAction(Number(btn.getAttribute('data-i')), btn.getAttribute('data-action'));
     });
     loadRows();
