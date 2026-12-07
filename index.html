@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111827">
+  <title>P01 Pipeline</title>
+  <style>
+    :root {
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --accent: #111827;
+      --go: #059669;
+      --go-bg: #d1fae5;
+      --pub: #047857;
+      --pub-bg: #a7f3d0;
+      --hold: #b91c1c;
+      --hold-bg: #fecaca;
+      --shadow: 0 1px 2px rgba(0,0,0,.06), 0 4px 12px rgba(0,0,0,.04);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Bengali", "Noto Sans", Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: calc(24px + var(--safe-bottom));
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: #111827;
+      color: #fff;
+      padding: calc(14px + var(--safe-top)) 16px 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: .01em;
+    }
+    header p {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: #d1d5db;
+    }
+    .tabs-wrap {
+      background: #111827;
+      padding: 0 12px 12px;
+      position: sticky;
+      top: calc(58px + var(--safe-top));
+      z-index: 19;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 2px 4px 6px;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab {
+      flex: 0 0 auto;
+      border: 0;
+      background: #1f2937;
+      color: #e5e7eb;
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.2;
+      min-height: 36px;
+    }
+    .tab .count {
+      display: inline-block;
+      margin-left: 6px;
+      background: #374151;
+      color: #fff;
+      border-radius: 999px;
+      padding: 1px 6px;
+      font-size: 11px;
+    }
+    .tab.active {
+      background: #fff;
+      color: #111827;
+    }
+    .tab.active .count { background: #111827; color: #fff; }
+    main {
+      padding: 12px 12px 0;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    .status-bar {
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      padding: 8px 4px 12px;
+      min-height: 20px;
+    }
+    .status-bar.error { color: #b91c1c; }
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 16px;
+      margin: 0 0 12px;
+      box-shadow: var(--shadow);
+    }
+    .card.archived { opacity: .72; }
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .id-line {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .old-name { color: var(--text); }
+    .badge {
+      flex: 0 0 auto;
+      border-radius: 999px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.3;
+      max-width: 46%;
+      text-align: center;
+    }
+    .title {
+      margin: 8px 0 6px;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+    .meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .links, .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .links { margin-bottom: 12px; }
+    .link-btn, .action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--text);
+    }
+    .link-btn[aria-disabled="true"], .link-btn.disabled {
+      opacity: .4;
+      pointer-events: none;
+    }
+    .action-btn { flex: 1 1 30%; min-width: 96px; cursor: pointer; }
+    .action-btn:disabled { opacity: .5; cursor: default; }
+    .action-btn.go { background: var(--go-bg); color: #065f46; border-color: #6ee7b7; }
+    .action-btn.pub { background: var(--pub-bg); color: #064e3b; border-color: #6ee7b7; }
+    .action-btn.hold { background: var(--hold-bg); color: #7f1d1d; border-color: #fca5a5; }
+    .action-btn.current { outline: 2px solid #111827; outline-offset: 1px; }
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 40px 16px;
+    }
+    .toast {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: calc(16px + var(--safe-bottom));
+      background: #111827;
+      color: #fff;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 14px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      z-index: 40;
+      display: none;
+    }
+    .toast.show { display: block; }
+    .toast.err { background: #7f1d1d; }
+    @media (min-width: 640px) {
+      header h1 { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>P01 Video Pipeline</h1>
+    <p>GO চাপলে পরের ধাপে যাবে। PUBLISHED মানে প্রকাশ হয়েছে। HOLD মানে আটকে রাখুন।</p>
+  </header>
+  <div class="tabs-wrap">
+    <div class="tabs" id="tabs"></div>
+  </div>
+  <main>
+    <div class="status-bar" id="status">লোড হচ্ছে…</div>
+    <div id="list"></div>
+  </main>
+  <div class="toast" id="toast"></div>
+  <script>
+    var STAGES = [
+      'Feed', 'Script', 'Image Gen', 'Image Done', 'Video Gen', 'Video Done',
+      'Editor', 'Review (awaiting founder)', 'Approved', 'Published', 'Archived'
+    ];
+    var STAGE_COLOR = {
+      'Feed': '#F3F4F6',
+      'Script': '#E0E7FF',
+      'Image Gen': '#DBEAFE',
+      'Image Done': '#CFFAFE',
+      'Video Gen': '#FEF3C7',
+      'Video Done': '#FDE68A',
+      'Editor': '#FFEDD5',
+      'Review (awaiting founder)': '#FECACA',
+      'Approved': '#D1FAE5',
+      'Published': '#86EFAC',
+      'Archived': '#E5E7EB'
+    };
+    var STAGE_SHORT = {
+      'Review (awaiting founder)': 'Review'
+    };
+    var ACTION_BN = { GO: 'GO', PUBLISHED: 'PUBLISHED', HOLD: 'HOLD' };
+    var API_URL = 'https://script.google.com/macros/s/AKfycbznhVb6eBHtSmV9a4_5N5ql6IGumM-xDN8bxsbXbekSf9KTKiqxwo7xvFS8sF4AwmXm/exec';
+    var ACCESS_KEY = (function () {
+      var k = '';
+      try {
+        var u = new URL(window.location.href);
+        k = u.searchParams.get('key') || '';
+        if (!k && u.hash.indexOf('key=') !== -1) {
+          k = new URLSearchParams(u.hash.slice(1)).get('key') || '';
+        }
+        if (k) {
+          localStorage.setItem('p01_key', k);
+          history.replaceState(null, '', u.pathname);
+        } else {
+          k = localStorage.getItem('p01_key') || '';
+        }
+      } catch (e) {}
+      return k;
+    })();
+    function noKey() {
+      try { localStorage.removeItem('p01_key'); } catch (e) {}
+      ACCESS_KEY = '';
+      var status = document.getElementById('status');
+      status.className = 'status-bar error';
+      status.textContent = 'অনুমতি নেই। Tracker Sheet-এর Dashboard ট্যাবের গোপন লিংক থেকে একবার খুলুন।';
+      document.getElementById('list').innerHTML = '';
+      document.getElementById('tabs').innerHTML = '';
+    }
+    function api(params) {
+      var qs = Object.keys(params).map(function (k) {
+        return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]);
+      }).join('&');
+      return fetch(API_URL + '?' + qs, { method: 'GET', credentials: 'omit', redirect: 'follow', cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (!j || !j.ok) {
+            var err = new Error((j && j.error) || 'Unknown error');
+            if (err.message.indexOf('Access denied') !== -1) err.denied = true;
+            throw err;
+          }
+          return j.data;
+        });
+    }
+    var rows = [];
+    var filter = 'ALL';
+    var busy = false;
+
+    function esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+    function showToast(msg, isErr) {
+      var el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'toast show' + (isErr ? ' err' : '');
+      setTimeout(function () { el.className = 'toast'; }, 2800);
+    }
+    function counts() {
+      var c = { ALL: rows.length };
+      for (var i = 0; i < STAGES.length; i++) c[STAGES[i]] = 0;
+      for (var j = 0; j < rows.length; j++) {
+        var s = rows[j].stage || '';
+        c[s] = (c[s] || 0) + 1;
+      }
+      return c;
+    }
+    function renderTabs() {
+      var c = counts();
+      var html = '<button class="tab' + (filter === 'ALL' ? ' active' : '') +
+        '" data-filter="ALL">সব <span class="count">' + c.ALL + '</span></button>';
+      for (var i = 0; i < STAGES.length; i++) {
+        var s = STAGES[i];
+        if (!c[s]) continue;
+        var label = STAGE_SHORT[s] || s;
+        html += '<button class="tab' + (filter === s ? ' active' : '') +
+          '" data-filter="' + esc(s) + '">' + esc(label) +
+          ' <span class="count">' + c[s] + '</span></button>';
+      }
+      document.getElementById('tabs').innerHTML = html;
+    }
+    function linkBtn(url, label) {
+      if (url) {
+        return '<a class="link-btn" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(label) + '</a>';
+      }
+      return '<span class="link-btn disabled" aria-disabled="true">' + esc(label) + '</span>';
+    }
+    function cardHtml(row, index) {
+      var badge = STAGE_SHORT[row.stage] || row.stage || '—';
+      var bg = STAGE_COLOR[row.stage] || '#F3F4F6';
+      var idBits = [];
+      if (row.videoId) idBits.push(row.videoId);
+      if (row.oldName) idBits.push(row.oldName);
+      var scenes = row.scenes !== '' && row.scenes != null ? ' · ' + row.scenes + ' scenes' : '';
+      var updated = row.lastUpdate ? 'আপডেট: ' + row.lastUpdate : '';
+      var archived = row.stage === 'Archived' ? ' archived' : '';
+      var current = row.action || '';
+      function act(name, cls, label) {
+        var on = current === name ? ' current' : '';
+        return '<button class="action-btn ' + cls + on + '" data-i="' + index +
+          '" data-action="' + name + '"' + (busy ? ' disabled' : '') + '>' + label + '</button>';
+      }
+      return '<article class="card' + archived + '">' +
+        '<div class="card-top">' +
+          '<div class="id-line">' + esc(idBits.join(' · ')) + '</div>' +
+          '<span class="badge" style="background:' + bg + '">' + esc(badge) + '</span>' +
+        '</div>' +
+        '<div class="title">' + esc(row.title || '—') + '</div>' +
+        '<div class="meta">' + esc(updated + scenes) +
+          (current ? ' · এখন: ' + esc(current) : '') + '</div>' +
+        '<div class="links">' +
+          linkBtn(row.scriptUrl, 'Script') +
+          linkBtn(row.imagesUrl, 'Images') +
+          linkBtn(row.clipsUrl, 'Clips') +
+          linkBtn(row.finalUrl, 'Final video') +
+        '</div>' +
+        '<div class="actions">' +
+          act('GO', 'go', 'GO') +
+          act('PUBLISHED', 'pub', 'PUBLISHED') +
+          act('HOLD', 'hold', 'HOLD') +
+        '</div>' +
+      '</article>';
+    }
+    function visibleRows() {
+      if (filter === 'ALL') return rows.map(function (r, i) { return { row: r, index: i }; });
+      var out = [];
+      for (var i = 0; i < rows.length; i++) {
+        if (rows[i].stage === filter) out.push({ row: rows[i], index: i });
+      }
+      return out;
+    }
+    function render() {
+      renderTabs();
+      var vis = visibleRows();
+      var status = document.getElementById('status');
+      status.className = 'status-bar';
+      status.textContent = vis.length + ' টি ভিডিও' + (filter === 'ALL' ? '' : ' · ' + (STAGE_SHORT[filter] || filter));
+      var list = document.getElementById('list');
+      if (!vis.length) {
+        list.innerHTML = '<div class="empty">এই ধাপে কোনো ভিডিও নেই।</div>';
+        return;
+      }
+      list.innerHTML = vis.map(function (x) { return cardHtml(x.row, x.index); }).join('');
+    }
+    function loadRows(quiet) {
+      if (!ACCESS_KEY) { noKey(); return; }
+      if (!quiet) document.getElementById('status').textContent = 'লোড হচ্ছে…';
+      api({ api: 'rows', key: ACCESS_KEY })
+        .then(function (data) {
+          rows = data || [];
+          if (!busy) render();
+        })
+        .catch(function (err) {
+          if (err && err.denied) { noKey(); return; }
+          var status = document.getElementById('status');
+          status.className = 'status-bar error';
+          status.textContent = 'লোড হয়নি: ' + (err && err.message ? err.message : err);
+        });
+    }
+    function onAction(index, action) {
+      if (busy) return;
+      var row = rows[index];
+      if (!row || !row.oldName) {
+        showToast('এই সারির Old name খালি, সেট করা যাবে না।', true);
+        return;
+      }
+      var msg = '"' + row.oldName + '"-এ ' + ACTION_BN[action] + ' সেট করবেন?';
+      if (!window.confirm(msg)) return;
+      busy = true;
+      render();
+      api({ api: 'action', key: ACCESS_KEY, oldName: row.oldName, action: action })
+        .then(function () {
+          busy = false;
+          showToast(row.oldName + ' → ' + action);
+          loadRows();
+        })
+        .catch(function (err) {
+          busy = false;
+          if (err && err.denied) { noKey(); return; }
+          render();
+          showToast('হয়নি: ' + (err && err.message ? err.message : err), true);
+        });
+    }
+    document.getElementById('tabs').addEventListener('click', function (e) {
+      var btn = e.target.closest('.tab');
+      if (!btn) return;
+      filter = btn.getAttribute('data-filter') || 'ALL';
+      render();
+    });
+    document.getElementById('list').addEventListener('click', function (e) {
+      var btn = e.target.closest('.action-btn');
+      if (!btn || btn.disabled) return;
+      onAction(Number(btn.getAttribute('data-i')), btn.getAttribute('data-action'));
+    });
+    loadRows();
+    setInterval(function () { if (!busy && ACCESS_KEY) loadRows(true); }, 60000);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible' && !busy && ACCESS_KEY) loadRows(true);
+    });
+  </script>
+</body>
+</html>
