@@ -220,7 +220,10 @@
 </head>
 <body>
   <header>
-    <h1>SR1 Media Video Tracker</h1>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+      <h1 style="margin:0">SR1 Media Video Tracker</h1>
+      <button type="button" id="update-btn" class="action-btn go" style="flex:0 0 auto;min-width:0;white-space:nowrap">🔄 Update</button>
+    </div>
     <p>P01, P02 এবং পরের পেজগুলো এক জায়গায়। GO চাপলে পরের ধাপে যাবে। PUBLISHED মানে প্রকাশ হয়েছে। HOLD মানে আটকে রাখুন।</p>
   </header>
   <div class="tabs-wrap">
@@ -547,6 +550,27 @@
         return;
       }
       onAction(Number(btn.getAttribute('data-i')), btn.getAttribute('data-action'));
+    });
+    document.getElementById('update-btn').addEventListener('click', function () {
+      var btn = this;
+      if (!ACCESS_KEY || btn.disabled) return;
+      btn.disabled = true;
+      var old = btn.textContent;
+      btn.textContent = '⏳ পাঠানো হচ্ছে…';
+      api({ api: 'update', key: ACCESS_KEY })
+        .then(function (d) {
+          if (d && d.result === 'sent') showToast('পাঠানো হয়েছে। সব গ্রুপ চেক করে ট্র্যাকার আপডেট হচ্ছে।');
+          else if (d && d.result === 'ignored') showToast('একটু আগেই চাপা হয়েছে। ১ মিনিট পরে আবার চাপুন।');
+          else showToast('পাঠানো যায়নি। আবার চেষ্টা করুন।', true);
+        })
+        .catch(function (err) {
+          if (err && err.denied) { noKey(); return; }
+          showToast('পাঠানো যায়নি: ' + (err && err.message ? err.message : err), true);
+        })
+        .then(function () {
+          setTimeout(function () { btn.disabled = false; btn.textContent = old; loadRows(true); }, 60000);
+          btn.textContent = '✅ পাঠানো হয়েছে';
+        });
     });
     loadRows();
     setInterval(function () { if (!busy && ACCESS_KEY) loadRows(true); }, 60000);
