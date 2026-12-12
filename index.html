@@ -750,5 +750,22 @@ main{max-width:1320px;margin:0 auto;padding:22px 24px calc(48px + var(--safe-b))
   if (!ACCESS_KEY) noKey(); else loadRows();
 })();
 </script>
+
+<script>
+(function(){
+  if (location.hostname !== 'thesalmanrahman6-del.github.io') return;
+  const k = localStorage.getItem('p01_key') || new URLSearchParams(location.search).get('key') || '';
+  if (!k) return;
+  const bar = document.createElement('div');
+  bar.style.cssText = 'position:sticky;top:0;z-index:9999;background:#C8FF4D;color:#0E1012;padding:10px 16px;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;font-family:Inter,system-ui,sans-serif;font-size:14px;font-weight:600;box-shadow:0 2px 12px rgba(0,0,0,0.35);';
+  bar.innerHTML = '<span>নতুন ক্লিন লিংক রেডি: <b>sr1media-tracker.github.io</b></span>';
+  const btn = document.createElement('button');
+  btn.textContent = 'এক ক্লিকে নতুন লিংকে যান →';
+  btn.style.cssText = 'background:#0E1012;color:#C8FF4D;border:none;border-radius:8px;padding:7px 14px;font-weight:700;cursor:pointer;font-size:13px;';
+  btn.onclick = function(){ location.href = 'https://sr1media-tracker.github.io/?key=' + encodeURIComponent(k); };
+  bar.appendChild(btn);
+  document.body.insertBefore(bar, document.body.firstChild);
+})();
+</script>
 </body>
 </html>
